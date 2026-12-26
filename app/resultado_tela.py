@@ -231,6 +231,49 @@ def mostrar_pergunta_anuncio_do_alvo(suspeito, chave, ao_responder):
     )
 
 
+def texto_busca_web(busca_web, valor_agora):
+    """Frase da busca na internet para a tela e o laudo; None se ela nao rodou."""
+    if not busca_web:
+        return None
+    if busca_web.get("refeita"):
+        n, usados = len(busca_web.get("anuncios") or []), busca_web.get("usados_no_calculo", 0)
+        antes = busca_web.get("valor_antes")
+        texto = (f"A primeira conta deu {busca_web.get('decisao_antes') or 'Oportunidade'}, então procuramos anúncios "
+                 f"de imobiliárias locais na internet. Encontramos {n} anúncio{'s' if n != 1 else ''} "
+                 f"novo{'s' if n != 1 else ''}; {usados} entr{'aram' if usados != 1 else 'ou'} no cálculo, "
+                 f"depois das mesmas conferências dos outros anúncios.")
+        if antes and valor_agora:
+            texto += f" Valor antes da busca: {fmt_brl(antes)}; depois: {fmt_brl(valor_agora)}."
+        return texto
+    if busca_web.get("status") == "sem_anuncios":
+        return ("A primeira conta deu Oportunidade e procuramos anúncios de imobiliárias locais na internet, "
+                "mas nenhum anúncio novo passou nas conferências. O valor não mudou.")
+    return "A busca de anúncios na internet não funcionou nesta avaliação. O valor é o da base de anúncios."
+
+
+def mostrar_busca_web(busca_web, valor_agora):
+    """Bloco da busca na internet (so aparece quando a avaliacao deu Oportunidade)."""
+    texto = texto_busca_web(busca_web, valor_agora)
+    if not texto:
+        return
+    st.info(f"🌐 **Busca na internet:** {texto}".replace("$", "\\$"))
+    anuncios = busca_web.get("anuncios") or []
+    if anuncios:
+        import pandas as pd
+        with st.expander(f"Anúncios encontrados na internet ({len(anuncios)})"):
+            st.markdown(pd.DataFrame([{
+                "Preço": fmt_brl(x["preco"]),
+                "Área": f"{x['area']:.0f} m²",
+                "Lote": f"{x['area_terreno']:.0f} m²" if x.get("area_terreno") else "-",
+                "Quartos": x.get("quartos") or "-",
+                "Bairro": x.get("bairro") or "-",
+                "Site": x.get("site") or "-",
+                "Anúncio": f"[ver]({x['url']})",
+            } for x in anuncios]).to_markdown(index=False), unsafe_allow_html=True)
+            st.caption("Cada anúncio passa pelas mesmas conferências dos outros: só entra no cálculo se for "
+                       "parecido com o imóvel e estiver dentro da área escolhida no mapa.")
+
+
 def mostrar_resultado(resultado, imovel_alvo_export, tela, ao_responder_anuncio_do_alvo=None):
     """
     Resultado completo de uma avaliacao. `imovel_alvo_export` e o imovel alvo mandado
@@ -359,6 +402,7 @@ def mostrar_resultado(resultado, imovel_alvo_export, tela, ao_responder_anuncio_
         mostrar_alertas_na_tela(resultado)
         if resultado.get("aviso_zona"):
             st.warning(f"⚠️ {resultado['aviso_zona']}")
+        mostrar_busca_web(resultado.get("busca_web"), avaliacao.get("valor_medio_imovel") if avaliacao_confiavel else None)
 
         # ==============================================================
         # COMO CHEGAMOS NESTE VALOR
@@ -1108,6 +1152,10 @@ def mostrar_resultado(resultado, imovel_alvo_export, tela, ao_responder_anuncio_
             )
         if resultado.get("aviso_raio"):
             bloco_resultado += f"\nAtenção: {resultado['aviso_raio']}"
+        _texto_web = texto_busca_web(resultado.get("busca_web"),
+                                     avaliacao.get("valor_medio_imovel") if avaliacao_confiavel else None)
+        if _texto_web:
+            bloco_resultado += f"\nBusca na internet: {_texto_web}"
         if (preco or {}).get("aviso_terreno"):
             bloco_resultado += f"\nAtenção: {preco['aviso_terreno']}"
         if texto_aviso_lancamento(preco):

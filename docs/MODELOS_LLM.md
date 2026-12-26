@@ -51,6 +51,7 @@ já existia antes de 24/11/2026, com o Z.AI no fim das tarefas de texto.
 | `ORDEM_FOTOS_ALVO` | Ag.3 fotos do imóvel avaliado | `gemini,groq1,nvidia` | melhor resultado parcial |
 | `ORDEM_FOTOS_COMPARAVEIS` | Ag.3 fotos dos comparáveis | `groq1,nvidia,gemini` | melhor resultado parcial |
 | `ORDEM_REGIAO` | Ag.4 região | `gemini,groq1,nvidia,zai` | texto montado pelo cálculo |
+| `ORDEM_BUSCA_WEB` | busca na web (só em "Oportunidade"): lê os anúncios das páginas | `gemini,groq,nvidia` | a página fica de fora |
 
 **Nomes aceitos:** `groq` (as duas chaves: `GROQ_API_KEY` e depois `GROQ_API_KEY_2`),
 `groq1` ou `groq2` (só uma), `gemini`, `nvidia`, `zai`, `qwen`. Separar por vírgula. Nome

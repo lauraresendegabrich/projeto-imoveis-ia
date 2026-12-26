@@ -76,6 +76,9 @@ ORDENS = {
     "ORDEM_FOTOS_ALVO": ("gemini,groq1,nvidia", _TEXTO),                 # Agente 3, imovel avaliado
     "ORDEM_FOTOS_COMPARAVEIS": ("groq1,nvidia,gemini", _TEXTO),          # Agente 3, comparaveis
     "ORDEM_REGIAO": ("gemini,groq1,nvidia,zai", _TEXTO),                 # Agente 4
+    # Busca na web (26/12/2026): le os anuncios das paginas das imobiliarias. Gemini
+    # primeiro (aguenta a pagina inteira); o Groq gratis recebe a pagina cortada.
+    "ORDEM_BUSCA_WEB": ("gemini,groq,nvidia", _TEXTO),                   # services/busca_web.py
 }
 
 # Fotos por chamada no Agente 3 (cada provedor aguenta um tanto).

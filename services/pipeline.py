@@ -9,7 +9,9 @@ por outro caminho na zona, sem leilao nem verificacoes). Qualquer mudanca no flu
 entra aqui e vale para os dois.
 
   localizar o alvo -> Agente 1 (coleta) -> Agente 2 (comparaveis) -> zona homogenea
-  -> Agentes 3 e 4 (juntos) -> Agente 5 (preco) -> fim (leilao, verificacoes, banco)
+  -> Agentes 3 e 4 (juntos) -> Agente 5 (preco)
+  -> [so se der "Oportunidade": busca na web -> Agente 2, zona (mesmo raio) e Agente 5 de novo]
+  -> fim (leilao, verificacoes, banco)
 
 A tela acompanha cada etapa por um `Observador` (mensagens, barra de progresso); o
 terminal usa `ObservadorLog`, que so registra no log. O observador nunca muda o
@@ -95,7 +97,8 @@ class Observador:
     etapa(nome, **dados): "inicio", "coleta_inicio", "coleta_fim", "sem_anuncios",
         "comparaveis_inicio", "comparaveis_fim", "sem_comparaveis", "zona_inicio",
         "zona_fim", "zona_falhou", "agentes34_inicio", "agente4_fim", "agente4_falhou",
-        "agente3_fim", "agente3_falhou", "preco_inicio", "preco_fim", "preco_falhou", "fim".
+        "agente3_fim", "agente3_falhou", "preco_inicio", "preco_fim", "preco_falhou",
+        "busca_web_inicio", "busca_web_fim" (so em "Oportunidade"), "fim".
     aguardar(nome, terminou, situacao): chamado enquanto uma etapa roda em paralelo
         ("coleta", "agentes34"). A tela fica atualizando a barra ate terminou();
         sem isso, o fluxo so espera a etapa terminar.
@@ -193,6 +196,8 @@ def montar_resultado_final(ctx: dict, resultado_ag5: dict, id_registro=None, gra
                           else ctx.get("resumo_coleta")),
         "falhas": ctx["falhas"],
         "localizacao_alvo": ctx["localizacao_alvo"],
+        # Busca na web (so em "Oportunidade"): valor antes, anuncios achados, quantos entraram.
+        "busca_web": ctx.get("busca_web"),
     }
     # Verificacoes automaticas: leem o resultado de cada agente e conferem regras
     # (nao mudam nenhum calculo). Tela (modo conferencia), banco e Excel.
@@ -293,6 +298,27 @@ def _localizar_alvo(imovel_alvo: dict) -> tuple[bool, str]:
     logger.info(f"[Geo][Alvo] lat={lat:.6f} | lon={lon:.6f} | nivel={nivel} | "
                 f"endereco_usado={endereco_usado!r} | geocodificacao_nova=true")
     return False, nivel
+
+
+def _deve_buscar_na_web(resultado_ag5: dict, dados_leilao: dict | None) -> bool:
+    """
+    Busca na web so para imovel de leilao cuja decisao saiu "Oportunidade" (decisao da
+    usuaria, 03/12/2026). BUSCA_WEB=0 no .env/Secrets desliga sem precisar de deploy.
+    """
+    from services import ia
+    from services.busca_web import tem_buscador
+    from services.leilao import DECISAO_OPORTUNIDADE
+    if not dados_leilao or not resultado_ag5 or ia.obter_config("BUSCA_WEB", "1") == "0" or not tem_buscador():
+        return False
+    leilao = avaliar_imovel_leilao(resultado_ag5, dados_leilao)
+    return bool(leilao) and leilao.get("decisao") == DECISAO_OPORTUNIDADE
+
+
+def _usados_da_web(resultado_ag5: dict, anuncios_web: list[dict]) -> int:
+    """Quantos anuncios da web entraram na conta do Agente 5 (pelo link)."""
+    links = {a["url"] for a in anuncios_web}
+    usados = (resultado_ag5.get("comparaveis_usados") or {}).get("construcao") or []
+    return sum(1 for c in usados if c.get("url") in links)
 
 
 def _duplicatas(imoveis_coletados: list[dict]) -> list[dict]:
@@ -442,29 +468,33 @@ def executar_avaliacao(
         return {"parada": "sem_comparaveis", "resultado": None, "contexto": None}
 
     # ── Zona homogenea (precisa da imagem de satelite: GOOGLE_MAPS_KEY) ──
+    def _rodar_zona(comparaveis, terrenos, zona_anterior=None):
+        return analisar_zona_homogenea(
+            endereco_alvo=f"{a.get('rua')}, {a.get('numero')}, {a.get('bairro')}, {a.get('cidade')}, {a.get('estado')}",
+            imoveis=[c for c in comparaveis if c.get("cluster") == "A"],
+            # Terrenos entregues direto (25/11/2026): sem eles a zona relia
+            # imoveis_comparaveis_ag2.json do disco sem conferir o id_execucao (com duas
+            # avaliacoes ao mesmo tempo, podiam entrar terrenos de outro imovel) e marcava
+            # a distancia nas copias do disco, nao nos terrenos que a tela mostra (funil).
+            terrenos=terrenos,
+            # Sem o bairro, a zona estendida no mesmo bairro (ate 2,5 km; decisao da
+            # usuaria, 29/10/2026) nunca rodava: _completar_mesmo_bairro desiste sem ele.
+            bairro_alvo=a.get("bairro") or "",
+            cidade=a.get("cidade"),
+            estado=a.get("estado"),
+            lat_alvo_precomp=a.get("lat"),
+            lon_alvo_precomp=a.get("lon"),
+            id_execucao=id_execucao,
+            zona_anterior=zona_anterior,
+        )
+
     zona_resultado = None
     tempo_zona = 0.0
     if os.getenv("GOOGLE_MAPS_KEY"):
         obs.etapa("zona_inicio")
         try:
             t2z = time.time()
-            zona_resultado = analisar_zona_homogenea(
-                endereco_alvo=f"{a.get('rua')}, {a.get('numero')}, {a.get('bairro')}, {a.get('cidade')}, {a.get('estado')}",
-                imoveis=[c for c in comparaveis if c.get("cluster") == "A"],
-                # Terrenos entregues direto (25/11/2026): sem eles a zona relia
-                # imoveis_comparaveis_ag2.json do disco sem conferir o id_execucao (com duas
-                # avaliacoes ao mesmo tempo, podiam entrar terrenos de outro imovel) e marcava
-                # a distancia nas copias do disco, nao nos terrenos que a tela mostra (funil).
-                terrenos=terrenos,
-                # Sem o bairro, a zona estendida no mesmo bairro (ate 2,5 km; decisao da
-                # usuaria, 29/10/2026) nunca rodava: _completar_mesmo_bairro desiste sem ele.
-                bairro_alvo=a.get("bairro") or "",
-                cidade=a.get("cidade"),
-                estado=a.get("estado"),
-                lat_alvo_precomp=a.get("lat"),
-                lon_alvo_precomp=a.get("lon"),
-                id_execucao=id_execucao,
-            )
+            zona_resultado = _rodar_zona(comparaveis, terrenos)
             tempo_zona = time.time() - t2z
             obs.etapa("zona_fim", zona_resultado=zona_resultado, comparaveis=comparaveis, terrenos=terrenos)
         except Exception as e:
@@ -507,6 +537,51 @@ def executar_avaliacao(
         falhas.append(f"agente5: {type(e).__name__}: {e}")
         obs.etapa("preco_falhou", erro=e)
 
+    # ── Busca na web (so quando saiu "Oportunidade"; Proposta 2, 26/12/2026) ──
+    # Os anuncios de imobiliarias locais entram como coletados e a conta e refeita
+    # (Agente 2, zona com o MESMO raio e Agente 5). Os Agentes 3 e 4 nao rodam de novo:
+    # so mudam o tempo de venda. A decisao nova vale, mesmo que caia (decisao da usuaria).
+    busca_web = None
+    tempo_web = 0.0
+    if _deve_buscar_na_web(resultado_ag5, dados_leilao):
+        from services.busca_web import buscar_anuncios_web, resumo_para_gravar
+        obs.etapa("busca_web_inicio")
+        t_web = time.time()
+        antes = avaliar_imovel_leilao(resultado_ag5, dados_leilao) or {}
+        achados = buscar_anuncios_web(a, imoveis_coletados)
+        busca_web = resumo_para_gravar(achados) | {
+            "valor_antes": (resultado_ag5.get("avaliacao_planilha") or {}).get("valor_medio_imovel"),
+            "liquidez_antes": (resultado_ag5.get("avaliacao_planilha") or {}).get("valor_liquidez"),
+            "decisao_antes": antes.get("decisao"), "roi_antes": antes.get("roi"),
+            "refeita": False, "usados_no_calculo": 0,
+            "anuncios": [{"preco": n["price"], "area": n["area"], "area_terreno": n.get("area_terreno"),
+                          "quartos": n.get("bedrooms"), "bairro": n.get("neighborhood"), "url": n["url"],
+                          "site": n["source"]} for n in achados["anuncios"]],
+        }
+        if achados["anuncios"]:
+            try:
+                coletados_com_web = imoveis_coletados + achados["anuncios"]
+                ag2_web = identificar_comparaveis(imovel_alvo=a, imoveis_coletados=coletados_com_web,
+                                                  usar_llm=True, id_execucao=id_execucao)
+                if not ag2_web.get("comparaveis"):
+                    raise RuntimeError("Agente 2 sem comparaveis na segunda rodada")
+                zona_web = (_rodar_zona(ag2_web["comparaveis"], ag2_web.get("terrenos", []), zona_resultado)
+                            if zona_resultado is not None else None)
+                ag5_web = estimar_preco(imovel_alvo_extra=a, id_execucao=id_execucao)
+                imoveis_coletados = coletados_com_web
+                resultado_ag2, zona_resultado, resultado_ag5 = ag2_web, zona_web, ag5_web
+                comparaveis = ag2_web.get("comparaveis", [])
+                terrenos = ag2_web.get("terrenos", [])
+                resumo = ag2_web.get("resumo", {})
+                busca_web["refeita"] = True
+                busca_web["usados_no_calculo"] = _usados_da_web(resultado_ag5, busca_web["anuncios"])
+            except Exception as e:
+                falhas.append(f"busca_web: {type(e).__name__}: {e}")
+                busca_web["erros"] = busca_web.get("erros", []) + [f"conta refeita: {type(e).__name__}: {e}"]
+        tempo_web = time.time() - t_web
+        busca_web["tempo_s"] = round(tempo_web, 1)
+        obs.etapa("busca_web_fim", busca_web=busca_web)
+
     tempo_total = time.time() - inicio_total
     obs.etapa("fim", tempo_total=tempo_total)
 
@@ -522,12 +597,14 @@ def executar_avaliacao(
         "resultado_ag2": resultado_ag2, "resultado_ag3": resultado_ag3, "resultado_ag4": resultado_ag4,
         "falhas": falhas, "localizacao_alvo": localizacao_alvo,
         "entrada_usuario": entrada_usuario, "tela_resultado": tela_resultado,
+        "busca_web": busca_web,
         "tempos": {
             "total": round(tempo_total, 1),
             "agente1": round(tempo_ag1, 1),
             "agente2": round(tempo_ag2, 1),
             "zona": round(tempo_zona, 1),
             "agentes3e4": round(tempo_ag34, 1),
+            "busca_web": round(tempo_web, 1),
         },
     }
     resultado = montar_resultado_final(contexto, resultado_ag5, gravar=gravar)

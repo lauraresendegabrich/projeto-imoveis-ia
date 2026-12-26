@@ -3278,7 +3278,10 @@ def _classificar_por_distancia(distancia_metros: float, raio_zona: int | float =
 # so entram no calculo se o circulo da zona confirmar a distancia. Sem posicao
 # confirmada contam como fora_zona, para nunca entrarem pelo fallback de
 # "zona nao verificada" (nem pelo socorro do Agente 5, que tambem os ignora).
-ORIGENS_SO_COM_CIRCULO = {"proximidade", "cidade"}
+# "web" (26/12/2026): anuncios de imobiliarias achados na internet (services/busca_web.py)
+# quase nunca trazem rua; so o bairro. Entram como os de fora do bairro, exceto os do
+# bairro do alvo sem posicao real (_web_no_bairro_do_alvo).
+ORIGENS_SO_COM_CIRCULO = {"proximidade", "cidade", "web"}
 
 
 def _so_entra_com_circulo(im: dict) -> bool:
@@ -3410,6 +3413,28 @@ def _completar_mesmo_bairro(
     return entram, [im for im in fora if id(im) not in ids], int(round(raio))
 
 
+# Anuncio da internet no bairro do alvo (decisao da usuaria, 26/12/2026): imobiliaria
+# local quase nunca escreve a rua (Santa Maria, 26/12/2026: das paginas da Canciani so
+# aparece o endereco do escritorio; dos 61 anuncios da web, so 1 tinha rua e era o
+# proprio imovel da CAIXA). Sem rua, o anuncio fica no centro do bairro, que pode cair
+# fora do raio (437 m contra 400 m) e nenhum entrava. Quando a posicao real e
+# desconhecida e o bairro e o mesmo do alvo, conta como na_zona. Com rua localizada
+# de verdade, vale a distancia medida.
+NIVEIS_SEM_POSICAO_REAL = {None, "bairro"}
+
+
+def _web_no_bairro_do_alvo(im: dict, classificacao: str, bairro_alvo: str) -> str:
+    if (im.get("origem_busca") != "web" or classificacao == "na_zona" or not bairro_alvo
+            or not (im.get("geocodificacao_nivel") in NIVEIS_SEM_POSICAO_REAL
+                    or im.get("motivo_zona_nao_verificada"))
+            or not _mesmo_bairro(im.get("neighborhood") or im.get("bairro"), bairro_alvo)):
+        return classificacao
+    im["classificacao_zona"] = "na_zona"
+    im["incluido_por_bairro_web"] = True
+    im["confianca_zona"] = "baixa"
+    return "na_zona"
+
+
 def _classificar_imovel_na_zona(
     im: dict,
     lat_alvo: float,
@@ -3530,9 +3555,16 @@ def analisar_zona_homogenea(
     terrenos: Optional[list[dict]] = None,
     run_id: str | None = None,
     id_execucao: str | None = None,
+    zona_anterior: dict | None = None,
 ) -> dict:
     """
     Valida geograficamente os comparaveis.
+
+    zona_anterior: resultado desta funcao na primeira rodada da MESMA avaliacao. Com ele,
+    o raio e a imagem de satelite sao os de antes (sem chamar a IA de visao de novo):
+    usado quando a busca na web refaz a conta (26/12/2026). A IA escolhe raios diferentes
+    a cada rodada e isso muda o valor em 5% a 30% (PENDENCIAS); sem reaproveitar, o valor
+    "depois da busca na web" mudaria tambem pelo raio, nao so pelos anuncios novos.
 
     id_execucao e gravado no JSON (inclusive quando o alvo nao e geocodificado):
     o Agente 5 so aceita a zona desta avaliacao (ver agents/execucao.py).
@@ -3638,9 +3670,14 @@ def analisar_zona_homogenea(
     logger.info(f"[Ag2][Zona] Alvo {lat_alvo:.6f}, {lon_alvo:.6f} | nivel={nivel_geo_alvo}")
 
     # 2. Imagem satelite; se falhar, usa o MESMO raio fallback de toda a cadeia.
-    imagem = _obter_imagem_satelite(endereco_alvo, lat=lat_alvo, lon=lon_alvo)
+    imagem = None
     img_path = None
-    if imagem:
+    zona_reaproveitada = (zona_anterior or {}).get("zona_homogenea")
+    if zona_reaproveitada:
+        zona = dict(zona_reaproveitada)
+        img_path = zona_anterior.get("imagem_satelite")
+        logger.info(f"[Ag2][Zona] raio da primeira rodada reaproveitado: {zona.get('raio_metros')} m")
+    elif (imagem := _obter_imagem_satelite(endereco_alvo, lat=lat_alvo, lon=lon_alvo)):
         img_path = os.path.join(run_dir, "satelite_zona_homogenea_ag2.png")
         _salvar_bytes_atomico(imagem, img_path)
         zona = _analisar_zona_homogenea(imagem, endereco_alvo)
@@ -3717,6 +3754,7 @@ def analisar_zona_homogenea(
             im, lat_alvo, lon_alvo, raio, cidade, estado,
             centros_cidade=centros_cidade, coords_repetidas=coords_repetidas,
         )
+        classificacao = _web_no_bairro_do_alvo(im, classificacao, bairro_alvo)
         if classificacao == "zona_nao_verificada":
             nao_verificados.append(im)
         elif classificacao == "na_zona":
@@ -3754,6 +3792,7 @@ def analisar_zona_homogenea(
             t, lat_alvo, lon_alvo, raio, cidade, estado,
             centros_cidade=centros_cidade, coords_repetidas=coords_repetidas,
         )
+        classificacao = _web_no_bairro_do_alvo(t, classificacao, bairro_alvo)
         if classificacao == "zona_nao_verificada":
             terrenos_nao_verificados.append(t)
         elif classificacao == "na_zona":
@@ -3859,7 +3898,8 @@ def analisar_zona_homogenea(
         "imagem_satelite": img_path,
         # A imagem vai junto do resultado (banco): todos que abrirem a avaliacao veem a
         # mesma. O arquivo em img_path e sobrescrito a cada avaliacao.
-        "imagem_satelite_jpeg": _imagem_para_gravar(imagem),
+        "imagem_satelite_jpeg": (_imagem_para_gravar(imagem) if not zona_reaproveitada
+                                 else zona_anterior.get("imagem_satelite_jpeg")),
         "coordenadas_alvo": {"lat": lat_alvo, "lon": lon_alvo},
         "geocodificacao_alvo": {
             "nivel": nivel_geo_alvo,

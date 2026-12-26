@@ -24,7 +24,7 @@ SAIU_AG2_ZONA = "Saiu no Agente 2 (zona)"
 SAIU_AG5 = "Saiu no Agente 5 (cálculo)"
 ETAPAS = (ENTROU, SAIU_AG5, SAIU_AG2_ZONA, SAIU_AG2_PARECIDOS, SAIU_AG1)
 
-ROTULOS_ORIGEM = {"proximidade": "proximidade", "cidade": "resto da cidade"}
+ROTULOS_ORIGEM = {"proximidade": "proximidade", "cidade": "resto da cidade", "web": "busca na internet"}
 ROTULOS_STATUS_ZONA = {
     "confirmado": "confirmado na zona",
     "fallback": "distância não verificada (completou a amostra)",

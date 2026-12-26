@@ -727,6 +727,25 @@ with area_principal.container():
                 with log_area:
                     st.warning("⚠️ Agente Estimador indisponível")
 
+            # ── busca na internet (so quando a primeira conta deu Oportunidade) ──
+            def _busca_web_inicio(self, **_):
+                status_box.info("🌐 **Busca na internet** | A conta deu Oportunidade: procurando anúncios de "
+                                "imobiliárias locais para conferir o valor (até uns 5 minutos)...")
+                with log_area:
+                    st.write("**Busca na internet** — A primeira conta deu **Oportunidade**. Procurando anúncios "
+                             "de imobiliárias locais para conferir o valor...")
+
+            def _busca_web_fim(self, busca_web, **_):
+                status_box.empty()
+                with log_area:
+                    if busca_web.get("refeita"):
+                        st.success(f"✅ {len(busca_web.get('anuncios') or [])} anúncio(s) novo(s) da internet; "
+                                   "conta refeita")
+                    elif busca_web.get("status") == "sem_anuncios":
+                        st.info("ℹ️ Nenhum anúncio novo da internet passou nas conferências; o valor não mudou")
+                    else:
+                        st.warning("⚠️ Busca na internet indisponível agora; o valor é o da base de anúncios")
+
             def _fim(self, tempo_total, **_):
                 # O cabecalho vira "concluida" e saem a barra, o status e o aviso do F5.
                 progress.empty()

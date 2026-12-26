@@ -26,6 +26,116 @@ nestes pontos sem a resposta do professor.**
 - [ ] **Mistura das séries de m²**, terrenos com preço de casa ou condomínio na amostra e
   "alto padrão".
 
+**Respostas do professor ao documento "Inflação do valor de mercado: testes e proposta"
+(recebidas em 03/12/2026):**
+
+- **Proposta 1 recusada** (casas de lote parecido no lugar da separação do terreno): em
+  muitos lugares não há casas suficientes com lote parecido. O método do terreno continua
+  como está. A tolerância de 30% no lote não é prioridade ("limita muito"), o que também
+  vale para a proposta de 25/11/2026 do Agente 2 (lote ±30% no Agente 5).
+- **Comparáveis:** não exigir as mesmas características (ex.: mesmo número de quartos),
+  mas, sempre que possível, usar só os mais parecidos. É uma preferência, não um filtro.
+  - Teste de 05/12/2026 (fora do app, mesma planilha da busca na web): regras "mesmo nº de
+    quartos", "área ±15%", as duas juntas, cascata e "as N mais parecidas", sempre voltando
+    à regra de hoje com menos de 5 casas. Só entre as casas que o sistema já usou (29
+    imóveis): quase nada muda, porque as parecidas nem chegam ao Agente 5. Entre todas as
+    casas da Athena no raio da zona (24 imóveis): a mediana do valor ÷ CAIXA cai de 1,13 para
+    1,09–1,11, os 11 casos acima de 1,25× continuam e só 1 decisão muda (Guaíba 350 m²).
+    Cambé (Jardim do Café 2) fica em R$ 445–457 mil contra R$ 318 mil da planilha manual: no
+    raio da zona (450 m) há só 11 casas e menos de 5 com 2 quartos; as da planilha estão fora
+    do raio.
+  - Conclusão dos dois testes: os casos mais inflados vêm do terreno (Porto Alegre/Kraemer,
+    Estância Velha, Novo Hamburgo), do estado do imóvel (Santo Ângelo, Guaíba) e do raio de
+    busca (Cambé), não da falta de anúncios nem da semelhança.
+- [ ] **Proposta 2 aprovada, na forma automática (busca na web)** — a melhor das 3, segundo
+  o professor. A forma manual foi recusada: o sistema ficaria dependente de uma pessoa.
+  Decisões da usuária (03/12/2026): a busca roda **só quando a decisão sair
+  "Oportunidade"**, e os anúncios encontrados **entram na conta e o valor é refeito** (a
+  decisão pode mudar). Antes de ligar no app, testar num conjunto de imóveis e conferir à
+  mão os anúncios e preços encontrados.
+  - **Teste de 05/12/2026 (fora do app; planilha "Busca na web - teste Oportunidade.xlsx",
+    fora do repositório):** os 10 imóveis "Oportunidade" do banco. Busca no Google pelo
+    Apify (`apify~google-search-scraper`; a busca do Google pelo Gemini não funciona na
+    chave gratuita, erro 429), 147 páginas fora dos portais da Athena (~80 imobiliárias
+    locais), leitura com navegador (`apify~website-content-crawler`, US$ 0,31 para 42
+    páginas) e IA extraindo preço/área/lote. 1.319 anúncios lidos, 22 entraram na conta.
+  - **Resultado: não reduz a inflação.** O valor subiu em 6 de 9 (Santo Ângelo +27%,
+    Pelotas +13%, Cambé Centro +14%), caiu 3% em Santa Maria e nenhuma decisão mudou. As
+    imobiliárias locais pedem por m² tanto ou mais que os portais, e a maioria dos anúncios
+    não informa o lote (entram pelo preço inteiro por m², sem descontar o terreno).
+  - **Falhas da extração:** dois leilões entraram (o próprio imóvel de Guaíba no Zap,
+    R$ 444.208, com a área lida errada; Pelotas no Zap, R$ 86.943). Em página de lista, a
+    checagem "número escrito na página" não garante que o número é daquele anúncio.
+  - Não implementar no app sem levar o resultado ao professor.
+  - **Cambé, Jardim do Café 2 (o imóvel da planilha manual; 05/12/2026; planilha "Busca na
+    web - Cambe planilha do professor.xlsx", fora do repositório):** com busca por bairro e
+    pela cidade (59 páginas, 538 anúncios), o valor ficou em R$ 440.595, igual ao sistema
+    (R$ 440.181); a planilha manual dá R$ 318.276. As imobiliárias da planilha (Imóveis
+    Matriz e Dedique) só aparecem na busca pela cidade, na 2ª página do Google. Das 14 casas
+    da planilha, 10 já estão na base, mas só 4 ficam na zona de 450 m; as outras estão a
+    1,4–5,5 km, em bairros vizinhos. Em Cambé, a diferença vem de onde o sistema procura,
+    não de faltar anúncio.
+  - **Simulação "bairros vizinhos" (05/12/2026):** com menos de 5 casas de mesmo nº de
+    quartos na zona, o raio cresce ×1,5 até 1.500 m aceitando só casas de mesmo nº de
+    quartos. Cambé cai para R$ 384 mil (5 casas, 675 m). Nos 22 imóveis com valor nas duas
+    regras, a mediana do valor ÷ CAIXA fica em 1,13 nas duas: 7 ficam mais perto da CAIXA e 9
+    mais longe (Santo Ângelo vai de 1,88× para 2,75×). Ajuda em Cambé, mas não é melhora
+    geral. Liga com o item "Ligação com a decisão do raio" do Agente 2.
+  - **Professor viu o resultado e aprovou mesmo assim (26/12/2026).** A usuária confirmou
+    que a decisão nova vale mesmo que caia.
+  - **Comparação de buscadores (26/12/2026, fora do app; Cambé JC2, Santa Maria, Pelotas e
+    Santo Ângelo, 3 buscas cada):** Serper e SerpApi trazem o Google e acharam 7 das 11
+    imobiliárias que já tinham dado anúncios bons (inclusive Matriz e Dedique em Cambé), em
+    ~6 s por imóvel; Exa e Tavily acham outras imobiliárias (quase sem repetir as do
+    Google); Apify achou o mesmo, mas levou ~7 min por imóvel; Groq compound não está
+    liberado na conta; Brave pede cartão. Leitura das páginas que o leitor comum não abriu
+    (48 de 194): Serper 36, Exa 20, Tavily 13.
+  - **Páginas de lista:** só com páginas de um anúncio entraram 3 anúncios nos 4 imóveis.
+    Aceitando listas com a checagem "preço e área escritos a até 400 caracteres um do
+    outro", 133. Com Serper + Exa, valor ÷ CAIXA: Cambé 1,87→1,92; Santa Maria 1,66→1,55;
+    Pelotas 1,13→1,39; Santo Ângelo 1,88→2,17 (só com lote: 1,83 / 1,66 / 1,05 / 1,96).
+    **Decisão da usuária (26/12/2026): anúncios sem lote também entram.**
+  - **Implementado (26/12/2026, aguardando commit):** `services/busca_web.py`; SerpApi →
+    Serper → Tavily (Google) + Exa; abre a página inicial de até 10 sites achados e segue
+    até 2 links de venda do tipo do alvo na cidade (Cambé: o link da Dedique no Google estava
+    quebrado, mas o site tinha as casas por bairro; +15 anúncios em Cambé, 26/12/2026); leitor comum → Jina Reader (grátis, sem chave) → Serper só se o Jina falhar, no máximo 3 páginas por avaliação (2 créditos cada); IA `ORDEM_BUSCA_WEB`
+    (gemini, groq, nvidia); `origem_busca="web"` só entra com o círculo da zona; a segunda
+    rodada reaproveita o raio da primeira (`zona_anterior`). Sem coluna nova no banco: o
+    resumo vai em `resultado_completo` (`resultado.busca_web`). `BUSCA_WEB=0` desliga.
+  - **Santa Maria, avaliação completa (26/12/2026):** 61 anúncios aprovados e nenhum entrou
+    na conta. Imobiliária local não escreve a rua (na Canciani só aparece o endereço do
+    escritório); sem rua o anúncio cai no centro do bairro (437 m, raio de 400 m). O único
+    com rua era o próprio imóvel da CAIXA, num site que copia leilões (Trovit, R$ 254.009).
+    **Decisão da usuária (26/12/2026): anúncio da internet sem posição real e no mesmo
+    bairro do alvo conta como dentro da zona** (`incluido_por_bairro_web`, confiança baixa).
+    Com rua localizada de verdade, vale a distância medida.
+  - **Testes das pesquisas (26/12/2026, fora do app; Cambé JC2 e Santa Maria, mesma zona,
+    mesmo raio e mesmos filtros, com cache, sem Serper).** Casas que entraram na conta:
+    | Busca | Santa Maria | Cambé |
+    |---|---|---|
+    | Hoje (quartos + bairro; cidade + "imobiliária"; "imobiliária" + cidade) | 6 | 9 |
+    | Abrir 5 links por site, ou bairro → vizinhos → cidade, ou procurar a rua no anúncio | 6 | 9 |
+    | Rua + bairro; bairro; bairros vizinhos (portais da base e OLX aceitos) | 2 | 4 |
+    | Hoje + rua/bairro/vizinhos juntas (6 pesquisas) | 7 | 12 |
+    | Sem a palavra "imobiliária" (quartos + bairro; cidade; bairro) | 6 | 9 |
+    | Bairro tirado do endereço/título da página para anúncios "sem bairro" | 6 | 9 |
+    Nenhuma decisão mudou. O que mais descarta é o tamanho (Santa Maria: 87 de 114 anúncios
+    novos com área fora de ±30%); as pesquisas de hoje já acham as casas parecidas do bairro.
+    A pesquisa pela rua traz sobretudo portais da base e o próprio imóvel da CAIXA em sites de
+    leilão. **Decisão da usuária (26/12/2026): manter as 3 pesquisas de hoje e 2 links por
+    site.** Em aberto: o CompreiCaixa (copia anúncios da CAIXA) passa pelo filtro
+    `SITES_DE_LEILAO`; apareceu só na pesquisa pela rua.
+  - **Cambé JC2, sistema × planilha manual (26/12/2026):** os R$ 318.277 da planilha são o
+    valor de mercado (liquidez R$ 286.449). Dos R$ 121.904 de diferença para o sistema
+    (R$ 440.181), cerca de R$ 93.540 vêm das casas (maiores, a maioria de 3 quartos, quase
+    todas "novas", de portais) e R$ 28.364 dos terrenos (o lote de 2.500 m² a R$ 318/m² baixa
+    o m² mínimo e desconta menos terreno); área e lote do imóvel não contam.
+- [ ] **Proposta 3 em aberto** (estado do imóvel no valor). O professor acha interessante,
+  talvez junto com a Proposta 2, mas pede teste com mais imóveis e validação manual. Se
+  entrar: reduz o **valor de mercado** quando a casa não está em bom estado, **só pelo
+  estado, sem a idade** (Ross-Heidecke com idade é "difícil de aplicar"). Depende antes das
+  correções do Agente 3 (NVIDIA "chuta" o estado, ver seção do Agente 3).
+
 Pontos de atenção do teste do Leilão SFI (10 imóveis, nov/2026; planilha
 `Testes_Leilao_SFI.xlsx`, fora do repositório):
 
@@ -205,6 +315,8 @@ variação de 5% entre rodadas é aceitável para o trabalho.
     do imóvel (sempre 30%, sem o relaxamento de 45%); casa sem lote no anúncio continua.
   - Efeito esperado: algumas avaliações caem de valor e outras viram "Sem estimativa".
     Antes de ligar, refazer a conta do Agente 5 nas avaliações gravadas para medir.
+  - Professor (03/12/2026): filtro de lote ±30% não é prioridade, "limita muito" (ver
+    "Respostas do professor" no topo).
   - Não é a causa de Cambé (Jardim do Café 2, 10/11/2026): lá o terreno foi descontado e as
     casas tinham lote parecido. O valor alto veio de casas maiores/novas (3 quartos, até
     R$ 6.800/m²) e dos terrenos de 250–335 m² de outros bairros (+R$ 55 mil no desconto).
@@ -252,6 +364,47 @@ variação de 5% entre rodadas é aceitável para o trabalho.
   respondeu texto em vez de JSON em 3 de 6; Gemini acertou 4 de 4. Sugestão:
   Groq → Gemini → NVIDIA (~1 min a menos). Atenção ao limite por minuto do Gemini
   gratuito.
+
+- [ ] **NVIDIA "chuta" o estado do imóvel, e o Agente 3 aceita o chute.** Teste de
+  26/11/2026 com a foto da CAIXA de 15 imóveis (só leitura, fora do app): em 5 fotos a casa
+  não aparece (Estância Velha, Porto Alegre/Estrada Cristiano Kraemer, Santa Maria, Campo
+  Largo, Canoas). O Gemini e o Groq responderam "desconhecido"; a NVIDIA deu "regular" ou
+  "bom" sem citar nenhuma evidência, e o fluxo normal (`_analisar_imovel`) ficou com a
+  resposta dela nos 5 casos, porque passa para a próxima IA até alguma "concluir"
+  (`_resultado_conclusivo`). Nas 15 fotos, a NVIDIA nunca listou evidência. Hoje só muda o
+  tempo de venda, mas vira problema se o estado passar a mexer no valor (Proposta 3 do
+  resumo para o professor). Sugestão: aceitar "desconhecido" como resposta final do alvo
+  quando a IA cita que a foto não mostra a casa; recusar estado sem evidência; tirar a NVIDIA
+  da `ORDEM_FOTOS_ALVO`. Relacionado: a resposta vem da primeira IA que conclui, sem acordo
+  entre elas (Campo Mourão: Gemini "regular" para uma casa nova; Groq e NVIDIA "bom").
+
+  **Teste de 26/11/2026 (8 IAs × 15 fotos × 2 rodadas, contra gabarito humano; fora do app).**
+  A causa é o prompt, não o modelo: a NVIDIA recebe um prompt "ultracompacto"
+  (`_analisar_imovel_vision_openai`, sem campo de evidências, sem regra para "desconhecido",
+  com exemplo já preenchido com "bom" e `max_tokens=450`).
+
+  | IA | Válidas | Acertos | "Desconhecido" certo | Chutes | Tempo |
+  |---|---|---|---|---|---|
+  | Gemini 3.5 flash-lite (hoje) | 30/30 | 23/30 | 12 de 14 | 0 | 3 s |
+  | NVIDIA Nemotron, prompt completo (`_prompt_compacto`) | 30/30 | 20/30 | 10 de 14 | 0 | 5 s |
+  | NVIDIA Nemotron, prompt de hoje | 30/30 | 10/30 | 0 de 14 | 14 | 3 s |
+  | Groq Qwen 3.8 (hoje) | 20/30 | 15/20 | 6 de 8 | 0 | 29 s |
+  | Gemini 3.5 flash / 3.8 flash | 23/30 e 19/30 | 18/23 e 15/19 | 9 de 10 e 5 de 7 | 0 | 11 s e 38 s |
+  | Z.AI GLM-4.6V | 16/30 (429) | 10/16 | 5 de 9 | 0 | 14 s |
+  | NVIDIA Gemma 3 12B | 0/30 (404, não existe mais) | — | — | — | — |
+
+  Com o prompt completo, a NVIDIA continuou respondendo sempre em JSON (30/30), que era o
+  motivo do prompt curto. Os Gemini maiores não acertaram mais e falharam mais. Mudanças
+  propostas (uma por vez, com aprovação):
+  1. NVIDIA/Z.AI de visão com `_prompt_compacto` e `max_tokens` maior.
+  2. No alvo, aceitar "desconhecido" como resposta final quando a IA diz que a foto não
+     mostra a casa (hoje `_resultado_conclusivo` faz o fluxo seguir para a próxima IA).
+  3. `ORDEM_FOTOS_ALVO` = gemini,nvidia,groq1 (padrão em `services/ia.py` e `.env.example`;
+     atualizar também o `.env` e os Secrets do Streamlit Cloud).
+
+  Depois da mudança 1, refazer a medição "preço por m² × estado" dos comparáveis (casas
+  "regular" ~36% mais baratas): as fotos dos comparáveis também passam pela NVIDIA
+  (`ORDEM_FOTOS_COMPARAVEIS` = groq1,nvidia,gemini), então parte dos estados pode ser chute.
 
 ## Resolvido
 

@@ -390,7 +390,7 @@ def carregar_dados_pipeline(
             todos_comparaveis = [
                 dict(c, _sem_validacao_zona=True)
                 for c in ag2.get("comparaveis", [])
-                if c.get("cluster") == "A" and c.get("origem_busca") not in ("proximidade", "cidade")
+                if c.get("cluster") == "A" and c.get("origem_busca") not in ("proximidade", "cidade", "web")
             ]
             logger_local.info(f"Fallback zona: usando {len(todos_comparaveis)} comparaveis do Cluster A")
     elif not zona_desta_execucao:
