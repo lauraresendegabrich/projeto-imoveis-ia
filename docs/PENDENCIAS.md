@@ -47,89 +47,9 @@ nestes pontos sem a resposta do professor.**
   - Conclusão dos dois testes: os casos mais inflados vêm do terreno (Porto Alegre/Kraemer,
     Estância Velha, Novo Hamburgo), do estado do imóvel (Santo Ângelo, Guaíba) e do raio de
     busca (Cambé), não da falta de anúncios nem da semelhança.
-- [ ] **Proposta 2 aprovada, na forma automática (busca na web)** — a melhor das 3, segundo
-  o professor. A forma manual foi recusada: o sistema ficaria dependente de uma pessoa.
-  Decisões da usuária (03/12/2026): a busca roda **só quando a decisão sair
-  "Oportunidade"**, e os anúncios encontrados **entram na conta e o valor é refeito** (a
-  decisão pode mudar). Antes de ligar no app, testar num conjunto de imóveis e conferir à
-  mão os anúncios e preços encontrados.
-  - **Teste de 05/12/2026 (fora do app; planilha "Busca na web - teste Oportunidade.xlsx",
-    fora do repositório):** os 10 imóveis "Oportunidade" do banco. Busca no Google pelo
-    Apify (`apify~google-search-scraper`; a busca do Google pelo Gemini não funciona na
-    chave gratuita, erro 429), 147 páginas fora dos portais da Athena (~80 imobiliárias
-    locais), leitura com navegador (`apify~website-content-crawler`, US$ 0,31 para 42
-    páginas) e IA extraindo preço/área/lote. 1.319 anúncios lidos, 22 entraram na conta.
-  - **Resultado: não reduz a inflação.** O valor subiu em 6 de 9 (Santo Ângelo +27%,
-    Pelotas +13%, Cambé Centro +14%), caiu 3% em Santa Maria e nenhuma decisão mudou. As
-    imobiliárias locais pedem por m² tanto ou mais que os portais, e a maioria dos anúncios
-    não informa o lote (entram pelo preço inteiro por m², sem descontar o terreno).
-  - **Falhas da extração:** dois leilões entraram (o próprio imóvel de Guaíba no Zap,
-    R$ 444.208, com a área lida errada; Pelotas no Zap, R$ 86.943). Em página de lista, a
-    checagem "número escrito na página" não garante que o número é daquele anúncio.
-  - Não implementar no app sem levar o resultado ao professor.
-  - **Cambé, Jardim do Café 2 (o imóvel da planilha manual; 05/12/2026; planilha "Busca na
-    web - Cambe planilha do professor.xlsx", fora do repositório):** com busca por bairro e
-    pela cidade (59 páginas, 538 anúncios), o valor ficou em R$ 440.595, igual ao sistema
-    (R$ 440.181); a planilha manual dá R$ 318.276. As imobiliárias da planilha (Imóveis
-    Matriz e Dedique) só aparecem na busca pela cidade, na 2ª página do Google. Das 14 casas
-    da planilha, 10 já estão na base, mas só 4 ficam na zona de 450 m; as outras estão a
-    1,4–5,5 km, em bairros vizinhos. Em Cambé, a diferença vem de onde o sistema procura,
-    não de faltar anúncio.
-  - **Simulação "bairros vizinhos" (05/12/2026):** com menos de 5 casas de mesmo nº de
-    quartos na zona, o raio cresce ×1,5 até 1.500 m aceitando só casas de mesmo nº de
-    quartos. Cambé cai para R$ 384 mil (5 casas, 675 m). Nos 22 imóveis com valor nas duas
-    regras, a mediana do valor ÷ CAIXA fica em 1,13 nas duas: 7 ficam mais perto da CAIXA e 9
-    mais longe (Santo Ângelo vai de 1,88× para 2,75×). Ajuda em Cambé, mas não é melhora
-    geral. Liga com o item "Ligação com a decisão do raio" do Agente 2.
-  - **Professor viu o resultado e aprovou mesmo assim (26/12/2026).** A usuária confirmou
-    que a decisão nova vale mesmo que caia.
-  - **Comparação de buscadores (26/12/2026, fora do app; Cambé JC2, Santa Maria, Pelotas e
-    Santo Ângelo, 3 buscas cada):** Serper e SerpApi trazem o Google e acharam 7 das 11
-    imobiliárias que já tinham dado anúncios bons (inclusive Matriz e Dedique em Cambé), em
-    ~6 s por imóvel; Exa e Tavily acham outras imobiliárias (quase sem repetir as do
-    Google); Apify achou o mesmo, mas levou ~7 min por imóvel; Groq compound não está
-    liberado na conta; Brave pede cartão. Leitura das páginas que o leitor comum não abriu
-    (48 de 194): Serper 36, Exa 20, Tavily 13.
-  - **Páginas de lista:** só com páginas de um anúncio entraram 3 anúncios nos 4 imóveis.
-    Aceitando listas com a checagem "preço e área escritos a até 400 caracteres um do
-    outro", 133. Com Serper + Exa, valor ÷ CAIXA: Cambé 1,87→1,92; Santa Maria 1,66→1,55;
-    Pelotas 1,13→1,39; Santo Ângelo 1,88→2,17 (só com lote: 1,83 / 1,66 / 1,05 / 1,96).
-    **Decisão da usuária (26/12/2026): anúncios sem lote também entram.**
-  - **Implementado (26/12/2026, aguardando commit):** `services/busca_web.py`; SerpApi →
-    Serper → Tavily (Google) + Exa; abre a página inicial de até 10 sites achados e segue
-    até 2 links de venda do tipo do alvo na cidade (Cambé: o link da Dedique no Google estava
-    quebrado, mas o site tinha as casas por bairro; +15 anúncios em Cambé, 26/12/2026); leitor comum → Jina Reader (grátis, sem chave) → Serper só se o Jina falhar, no máximo 3 páginas por avaliação (2 créditos cada); IA `ORDEM_BUSCA_WEB`
-    (gemini, groq, nvidia); `origem_busca="web"` só entra com o círculo da zona; a segunda
-    rodada reaproveita o raio da primeira (`zona_anterior`). Sem coluna nova no banco: o
-    resumo vai em `resultado_completo` (`resultado.busca_web`). `BUSCA_WEB=0` desliga.
-  - **Santa Maria, avaliação completa (26/12/2026):** 61 anúncios aprovados e nenhum entrou
-    na conta. Imobiliária local não escreve a rua (na Canciani só aparece o endereço do
-    escritório); sem rua o anúncio cai no centro do bairro (437 m, raio de 400 m). O único
-    com rua era o próprio imóvel da CAIXA, num site que copia leilões (Trovit, R$ 254.009).
-    **Decisão da usuária (26/12/2026): anúncio da internet sem posição real e no mesmo
-    bairro do alvo conta como dentro da zona** (`incluido_por_bairro_web`, confiança baixa).
-    Com rua localizada de verdade, vale a distância medida.
-  - **Testes das pesquisas (26/12/2026, fora do app; Cambé JC2 e Santa Maria, mesma zona,
-    mesmo raio e mesmos filtros, com cache, sem Serper).** Casas que entraram na conta:
-    | Busca | Santa Maria | Cambé |
-    |---|---|---|
-    | Hoje (quartos + bairro; cidade + "imobiliária"; "imobiliária" + cidade) | 6 | 9 |
-    | Abrir 5 links por site, ou bairro → vizinhos → cidade, ou procurar a rua no anúncio | 6 | 9 |
-    | Rua + bairro; bairro; bairros vizinhos (portais da base e OLX aceitos) | 2 | 4 |
-    | Hoje + rua/bairro/vizinhos juntas (6 pesquisas) | 7 | 12 |
-    | Sem a palavra "imobiliária" (quartos + bairro; cidade; bairro) | 6 | 9 |
-    | Bairro tirado do endereço/título da página para anúncios "sem bairro" | 6 | 9 |
-    Nenhuma decisão mudou. O que mais descarta é o tamanho (Santa Maria: 87 de 114 anúncios
-    novos com área fora de ±30%); as pesquisas de hoje já acham as casas parecidas do bairro.
-    A pesquisa pela rua traz sobretudo portais da base e o próprio imóvel da CAIXA em sites de
-    leilão. **Decisão da usuária (26/12/2026): manter as 3 pesquisas de hoje e 2 links por
-    site.** Em aberto: o CompreiCaixa (copia anúncios da CAIXA) passa pelo filtro
-    `SITES_DE_LEILAO`; apareceu só na pesquisa pela rua.
-  - **Cambé JC2, sistema × planilha manual (26/12/2026):** os R$ 318.277 da planilha são o
-    valor de mercado (liquidez R$ 286.449). Dos R$ 121.904 de diferença para o sistema
-    (R$ 440.181), cerca de R$ 93.540 vêm das casas (maiores, a maioria de 3 quartos, quase
-    todas "novas", de portais) e R$ 28.364 dos terrenos (o lote de 2.500 m² a R$ 318/m² baixa
-    o m² mínimo e desconta menos terreno); área e lote do imóvel não contam.
+- [ ] **Busca na web: sites que copiam anúncios da CAIXA.** O CompreiCaixa passa pelo filtro
+  `SITES_DE_LEILAO` de `services/busca_web.py` (apareceu na pesquisa pela rua, 26/12/2026).
+  Proposta: acrescentar "caixa" à lista. A Proposta 2 foi para "Resolvido" (commit 29425ab).
 - [ ] **Proposta 3 em aberto** (estado do imóvel no valor). O professor acha interessante,
   talvez junto com a Proposta 2, mas pede teste com mais imóveis e validação manual. Se
   entrar: reduz o **valor de mercado** quando a casa não está em bom estado, **só pelo
@@ -407,6 +327,90 @@ variação de 5% entre rodadas é aceitável para o trabalho.
   (`ORDEM_FOTOS_COMPARAVEIS` = groq1,nvidia,gemini), então parte dos estados pode ser chute.
 
 ## Resolvido
+
+- [x] **Resolvido em 26/12/2026 (commit 29425ab): Proposta 2, busca na web.** Proposta 2 aprovada, na forma automática (busca na web) — a melhor das 3, segundo
+  o professor. A forma manual foi recusada: o sistema ficaria dependente de uma pessoa.
+  Decisões da usuária (03/12/2026): a busca roda **só quando a decisão sair
+  "Oportunidade"**, e os anúncios encontrados **entram na conta e o valor é refeito** (a
+  decisão pode mudar). Antes de ligar no app, testar num conjunto de imóveis e conferir à
+  mão os anúncios e preços encontrados.
+  - **Teste de 05/12/2026 (fora do app; planilha "Busca na web - teste Oportunidade.xlsx",
+    fora do repositório):** os 10 imóveis "Oportunidade" do banco. Busca no Google pelo
+    Apify (`apify~google-search-scraper`; a busca do Google pelo Gemini não funciona na
+    chave gratuita, erro 429), 147 páginas fora dos portais da Athena (~80 imobiliárias
+    locais), leitura com navegador (`apify~website-content-crawler`, US$ 0,31 para 42
+    páginas) e IA extraindo preço/área/lote. 1.319 anúncios lidos, 22 entraram na conta.
+  - **Resultado: não reduz a inflação.** O valor subiu em 6 de 9 (Santo Ângelo +27%,
+    Pelotas +13%, Cambé Centro +14%), caiu 3% em Santa Maria e nenhuma decisão mudou. As
+    imobiliárias locais pedem por m² tanto ou mais que os portais, e a maioria dos anúncios
+    não informa o lote (entram pelo preço inteiro por m², sem descontar o terreno).
+  - **Falhas da extração:** dois leilões entraram (o próprio imóvel de Guaíba no Zap,
+    R$ 444.208, com a área lida errada; Pelotas no Zap, R$ 86.943). Em página de lista, a
+    checagem "número escrito na página" não garante que o número é daquele anúncio.
+  - Não implementar no app sem levar o resultado ao professor.
+  - **Cambé, Jardim do Café 2 (o imóvel da planilha manual; 05/12/2026; planilha "Busca na
+    web - Cambe planilha do professor.xlsx", fora do repositório):** com busca por bairro e
+    pela cidade (59 páginas, 538 anúncios), o valor ficou em R$ 440.595, igual ao sistema
+    (R$ 440.181); a planilha manual dá R$ 318.276. As imobiliárias da planilha (Imóveis
+    Matriz e Dedique) só aparecem na busca pela cidade, na 2ª página do Google. Das 14 casas
+    da planilha, 10 já estão na base, mas só 4 ficam na zona de 450 m; as outras estão a
+    1,4–5,5 km, em bairros vizinhos. Em Cambé, a diferença vem de onde o sistema procura,
+    não de faltar anúncio.
+  - **Simulação "bairros vizinhos" (05/12/2026):** com menos de 5 casas de mesmo nº de
+    quartos na zona, o raio cresce ×1,5 até 1.500 m aceitando só casas de mesmo nº de
+    quartos. Cambé cai para R$ 384 mil (5 casas, 675 m). Nos 22 imóveis com valor nas duas
+    regras, a mediana do valor ÷ CAIXA fica em 1,13 nas duas: 7 ficam mais perto da CAIXA e 9
+    mais longe (Santo Ângelo vai de 1,88× para 2,75×). Ajuda em Cambé, mas não é melhora
+    geral. Liga com o item "Ligação com a decisão do raio" do Agente 2.
+  - **Professor viu o resultado e aprovou mesmo assim (26/12/2026).** A usuária confirmou
+    que a decisão nova vale mesmo que caia.
+  - **Comparação de buscadores (26/12/2026, fora do app; Cambé JC2, Santa Maria, Pelotas e
+    Santo Ângelo, 3 buscas cada):** Serper e SerpApi trazem o Google e acharam 7 das 11
+    imobiliárias que já tinham dado anúncios bons (inclusive Matriz e Dedique em Cambé), em
+    ~6 s por imóvel; Exa e Tavily acham outras imobiliárias (quase sem repetir as do
+    Google); Apify achou o mesmo, mas levou ~7 min por imóvel; Groq compound não está
+    liberado na conta; Brave pede cartão. Leitura das páginas que o leitor comum não abriu
+    (48 de 194): Serper 36, Exa 20, Tavily 13.
+  - **Páginas de lista:** só com páginas de um anúncio entraram 3 anúncios nos 4 imóveis.
+    Aceitando listas com a checagem "preço e área escritos a até 400 caracteres um do
+    outro", 133. Com Serper + Exa, valor ÷ CAIXA: Cambé 1,87→1,92; Santa Maria 1,66→1,55;
+    Pelotas 1,13→1,39; Santo Ângelo 1,88→2,17 (só com lote: 1,83 / 1,66 / 1,05 / 1,96).
+    **Decisão da usuária (26/12/2026): anúncios sem lote também entram.**
+  - **Implementado (26/12/2026, commit 29425ab):** `services/busca_web.py`; SerpApi →
+    Serper → Tavily (Google) + Exa; abre a página inicial de até 10 sites achados e segue
+    até 2 links de venda do tipo do alvo na cidade (Cambé: o link da Dedique no Google estava
+    quebrado, mas o site tinha as casas por bairro; +15 anúncios em Cambé, 26/12/2026); leitor comum → Jina Reader (grátis, sem chave) → Serper só se o Jina falhar, no máximo 3 páginas por avaliação (2 créditos cada); IA `ORDEM_BUSCA_WEB`
+    (gemini, groq, nvidia); `origem_busca="web"` só entra com o círculo da zona; a segunda
+    rodada reaproveita o raio da primeira (`zona_anterior`). Sem coluna nova no banco: o
+    resumo vai em `resultado_completo` (`resultado.busca_web`). `BUSCA_WEB=0` desliga.
+  - **Santa Maria, avaliação completa (26/12/2026):** 61 anúncios aprovados e nenhum entrou
+    na conta. Imobiliária local não escreve a rua (na Canciani só aparece o endereço do
+    escritório); sem rua o anúncio cai no centro do bairro (437 m, raio de 400 m). O único
+    com rua era o próprio imóvel da CAIXA, num site que copia leilões (Trovit, R$ 254.009).
+    **Decisão da usuária (26/12/2026): anúncio da internet sem posição real e no mesmo
+    bairro do alvo conta como dentro da zona** (`incluido_por_bairro_web`, confiança baixa).
+    Com rua localizada de verdade, vale a distância medida.
+  - **Testes das pesquisas (26/12/2026, fora do app; Cambé JC2 e Santa Maria, mesma zona,
+    mesmo raio e mesmos filtros, com cache, sem Serper).** Casas que entraram na conta:
+    | Busca | Santa Maria | Cambé |
+    |---|---|---|
+    | Hoje (quartos + bairro; cidade + "imobiliária"; "imobiliária" + cidade) | 6 | 9 |
+    | Abrir 5 links por site, ou bairro → vizinhos → cidade, ou procurar a rua no anúncio | 6 | 9 |
+    | Rua + bairro; bairro; bairros vizinhos (portais da base e OLX aceitos) | 2 | 4 |
+    | Hoje + rua/bairro/vizinhos juntas (6 pesquisas) | 7 | 12 |
+    | Sem a palavra "imobiliária" (quartos + bairro; cidade; bairro) | 6 | 9 |
+    | Bairro tirado do endereço/título da página para anúncios "sem bairro" | 6 | 9 |
+    Nenhuma decisão mudou. O que mais descarta é o tamanho (Santa Maria: 87 de 114 anúncios
+    novos com área fora de ±30%); as pesquisas de hoje já acham as casas parecidas do bairro.
+    A pesquisa pela rua traz sobretudo portais da base e o próprio imóvel da CAIXA em sites de
+    leilão. **Decisão da usuária (26/12/2026): manter as 3 pesquisas de hoje e 2 links por
+    site.** Em aberto: o CompreiCaixa (copia anúncios da CAIXA) passa pelo filtro
+    `SITES_DE_LEILAO`; apareceu só na pesquisa pela rua.
+  - **Cambé JC2, sistema × planilha manual (26/12/2026):** os R$ 318.277 da planilha são o
+    valor de mercado (liquidez R$ 286.449). Dos R$ 121.904 de diferença para o sistema
+    (R$ 440.181), cerca de R$ 93.540 vêm das casas (maiores, a maioria de 3 quartos, quase
+    todas "novas", de portais) e R$ 28.364 dos terrenos (o lote de 2.500 m² a R$ 318/m² baixa
+    o m² mínimo e desconta menos terreno); área e lote do imóvel não contam.
 
 - **Zona estendida no mesmo bairro nunca rodava** (25/11/2026, `d64990c`). A regra de
   29/10 (completar a amostra com casas do mesmo bairro até 2,5 km, com distância medida, antes
