@@ -328,7 +328,7 @@ if database_url:
     try:
         avaliados_por_id = ic.ligar_avaliacoes(imoveis, carregar_avaliados(database_url))
     except Exception as exc:
-        st.warning(f"Não foi possível ler as avaliações no banco agora ({type(exc).__name__}); "
+        st.warning(f"Não foi possível ler as avaliações no banco agora ({type(exc).__name__}: {exc}); "
                    "os imóveis aparecem sem a resposta da avaliação.")
 
 agora = agora_brasilia().replace(tzinfo=None)

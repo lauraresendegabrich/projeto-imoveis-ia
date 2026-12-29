@@ -88,7 +88,7 @@ def preparar(df: pd.DataFrame, agora: datetime | None = None) -> pd.DataFrame:
 
     df["proxima_data"] = pd.to_datetime(datas.apply(proxima, axis=1), errors="coerce")
     df = etapa_de_hoje(df, datas, agora)
-    df["chave_caixa"] = df["numero_imovel_caixa"].map(chave_caixa)
+    df["chave_caixa"] = df["numero_imovel_caixa"].astype(object).map(chave_caixa).astype(object)
     df["tipo_rotulo"] = df["tipo"].map(lambda t: TIPOS.get(t, SEM_TIPO) if isinstance(t, str) else SEM_TIPO)
     texto = df[["cidade", "bairro", "endereco", "uf", "titulo", "numero_imovel_caixa", "site", "cep"]]
     df["busca"] = texto.fillna("").astype(str).agg(" ".join, axis=1).str.lower()
@@ -155,7 +155,8 @@ def ligar_avaliacoes(df: pd.DataFrame, avaliados: list[dict]) -> dict[str, dict]
         return {}
     ligados = {}
     for id_, numero, url, outros in zip(df["id"], df["chave_caixa"], df["url"], df["tambem_em"]):
-        achado = por_numero.get(numero) if numero else None
+        # Vazio pode vir como None, NaN ou pd.NA (depende da versao do pandas): so texto vale.
+        achado = por_numero.get(numero) if isinstance(numero, str) and numero else None
         if achado is None and por_link:
             for link in [url] + [x["url"] for x in outros_anuncios(outros)]:
                 achado = por_link.get(_link(link)) if isinstance(link, str) and link else None

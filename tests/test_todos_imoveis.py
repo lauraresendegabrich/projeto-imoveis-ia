@@ -133,6 +133,25 @@ def test_liga_avaliacao_pelo_numero_da_caixa_e_pelo_link():
     assert {k: v["id"] for k, v in ligados.items()} == {"caixa:8555522716531": 1, "lei:x": 2}
 
 
+def test_ligacao_aceita_vazios_do_tipo_texto_do_pandas():
+    # Em outras versoes do pandas o vazio de uma coluna de texto vem como pd.NA
+    # ("boolean value of NA is ambiguous" num if): nao pode quebrar a ligacao.
+    df = ic.preparar(tabela([
+        imovel("caixa:8555522716531", numero_imovel_caixa="8555522716531"),
+        imovel("lei:z", fonte="Leiloeiro", url="https://site.com/lote/3"),
+    ]), AGORA)
+    for coluna in ("chave_caixa", "url", "tambem_em", "numero_imovel_caixa"):
+        df[coluna] = df[coluna].astype("string")
+    assert df["chave_caixa"].isna().sum() == 1 and df.loc[1, "chave_caixa"] is pd.NA
+    avaliados = [{"id": 1, "codigo": "8555522716531", "numero_imovel": None, "link": None, "ultima_execucao": "e1"},
+                 {"id": 2, "codigo": None, "numero_imovel": None, "link": "https://site.com/lote/3",
+                  "ultima_execucao": "e2"}]
+    assert {k: v["id"] for k, v in ic.ligar_avaliacoes(df, avaliados).items()} == {"caixa:8555522716531": 1,
+                                                                                   "lei:z": 2}
+    bruto = tabela([imovel("a", numero_imovel_caixa=None)]).astype({"numero_imovel_caixa": "string"})
+    assert ic.preparar(bruto, AGORA).loc[0, "chave_caixa"] is None
+
+
 def test_fotos_e_outros_anuncios():
     assert ic.fotos("https://a/1.jpg | https://a/2.jpg | lixo", 1) == ["https://a/1.jpg"]
     assert ic.outros_anuncios("nao e json") == [] and ic.outros_anuncios(None) == []
