@@ -23,4 +23,5 @@ aplicar_estilo()   # fontes, cards e caixas iguais nas duas paginas
 st.navigation([
     st.Page("paginas/avaliacao.py", title="Avaliação de imóvel", icon="🏠", default=True),
     st.Page("paginas/leiloes_ativos.py", title="Leilões ativos", icon="🔨"),
+    st.Page("paginas/todos_imoveis.py", title="Todos os imóveis", icon="🏘️"),
 ], position="top").run()

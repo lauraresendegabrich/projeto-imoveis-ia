@@ -58,6 +58,16 @@ _CSS = f"""<style>
 [data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] * {{ white-space: normal !important;
     overflow: visible !important; text-overflow: clip !important; }}
 .stApp table {{ font-size: 14px; }}
+.vt-capa {{ margin: 0 -16px; height: 170px; background: #DCE3EA center / cover no-repeat; padding: 10px 12px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }}
+.vt-selos {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+.vt-selos span {{ font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #EEF1F4; color: {CINZA_ESCURO}; }}
+.vt-selos span.vt-bom {{ background: #E3F4E8; color: #1B6B34; }}
+.vt-selos span.vt-ruim {{ background: #FBE4E2; color: #A3261C; }}
+.vt-galeria {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }}
+.vt-galeria a {{ display: block; height: 160px; border-radius: 8px; background: #DCE3EA center / cover no-repeat; }}
+.vt-ficha {{ display: grid; grid-template-columns: minmax(140px, auto) 1fr; gap: 6px 16px; font-size: 14px; }}
+.vt-ficha dt {{ color: {CINZA}; }} .vt-ficha dd {{ margin: 0; color: {TINTA}; }}
 .vt-topo-pagina {{ background: {TINTA}; color: #FFFFFF; border-radius: 14px; padding: 28px 28px 24px; }}
 .vt-topo-pagina h1 {{ color: #FFFFFF; font-size: 32px; margin: 0 0 6px; padding: 0; }}
 .vt-topo-pagina p {{ color: #C9D3E0; font-size: 16px; margin: 0; }}
@@ -89,6 +99,16 @@ def html_foto(modalidade: str | None, desconto: int | None) -> str:
     selo_desc = (f'<span class="vt-selo" style="background:{LARANJA};color:#FFFFFF;font-size:14px">'
                  f'-{desconto}% da avaliação</span>' if desconto and desconto > 0 else "")
     return f'<div class="vt-foto">{selo_mod}{selo_desc}</div>'
+
+
+def html_capa(foto: str | None, modalidade: str | None, desconto: int | None) -> str:
+    """Topo do card com a foto do imovel (fundo cinza quando o site nao deixa abrir) e os selos."""
+    selo_mod = (f'<span class="vt-selo" style="background:{TINTA};color:#FFFFFF">{esc(modalidade)}</span>'
+                if modalidade else "<span></span>")
+    selo_desc = (f'<span class="vt-selo" style="background:{LARANJA};color:#FFFFFF;font-size:14px">'
+                 f'-{desconto}%</span>' if desconto and desconto > 0 else "")
+    fundo = f' style="background-image:url(&quot;{esc(foto)}&quot;)"' if foto else ""
+    return f'<div class="vt-capa"{fundo}>{selo_mod}{selo_desc}</div>'
 
 
 def html_topo_pagina(titulo: str, subtitulo: str) -> str:
