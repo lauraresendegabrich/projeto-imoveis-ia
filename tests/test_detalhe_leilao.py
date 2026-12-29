@@ -177,6 +177,7 @@ def test_ver_avaliacao_completa_abre_a_tela_do_resultado_e_volta():
             assert agente in rotulos, rotulos
         assert any("na região do imóvel (Caji, Lauro de Freitas/BA)" in m.value for m in at.markdown)  # campos da tela
         assert not [b for b in at.button if b.label == "Salvar"]                               # a lista sumiu
+        assert at.number_input(key="calc_arrematacao").value > 0     # calculadora ao lado, preenchida
         next(b for b in at.button if b.label == "← Voltar aos leilões").click().run()
         assert not at.exception and at.button(key="detalhe_1") and len(at.selectbox) == 1
     finally:

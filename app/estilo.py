@@ -49,6 +49,15 @@ _CSS = f"""<style>
 .vt-resposta .vt-dec {{ font-size: 15px; font-weight: 700; }}
 .vt-resposta .vt-roi {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 18px; font-weight: 700; }}
 .vt-resposta .vt-sep {{ border-top: 1px solid currentColor; padding-top: 6px; opacity: 0.95; }}
+.st-key-painel_lance, .st-key-painel_calculadora, .st-key-cabecalho_detalhe {{ background: #FFFFFF;
+    border: 1px solid {BORDA}; border-radius: 12px; padding: 16px; }}
+[data-testid="stExpander"] details {{ background: #FFFFFF; border: 1px solid {BORDA}; border-radius: 10px; }}
+[data-testid="stExpander"] summary p {{ font-size: 15px; font-weight: 600; }}
+[data-testid="stMetric"] {{ background: #FFFFFF; border: 1px solid {BORDA}; border-radius: 10px; padding: 12px 14px; }}
+[data-testid="stMetricValue"] {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 1.55rem; }}
+[data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] * {{ white-space: normal !important;
+    overflow: visible !important; text-overflow: clip !important; }}
+.stApp table {{ font-size: 14px; }}
 .vt-topo-pagina {{ background: {TINTA}; color: #FFFFFF; border-radius: 14px; padding: 28px 28px 24px; }}
 .vt-topo-pagina h1 {{ color: #FFFFFF; font-size: 32px; margin: 0 0 6px; padding: 0; }}
 .vt-topo-pagina p {{ color: #C9D3E0; font-size: 16px; margin: 0; }}
@@ -89,3 +98,9 @@ def html_topo_pagina(titulo: str, subtitulo: str) -> str:
 def cores_decisao(decisao: str | None) -> tuple[str, str, str]:
     """(fundo, texto, icone) da resposta, as mesmas 4 cores de html_decisao."""
     return CORES_DECISAO.get(decisao, CORES_DECISAO[DECISAO_SEM_ESTIMATIVA])
+
+
+def esconder_menu_lateral() -> None:
+    """Esconde o menu lateral vazio (avaliacao completa: a calculadora fica na coluna da direita)."""
+    st.html('<style>section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] '
+            '{ display: none; }</style>')

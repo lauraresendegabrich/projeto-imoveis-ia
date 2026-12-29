@@ -145,7 +145,7 @@ def mostrar_calculadora() -> None:
     if st.session_state.get("calc_rotulo"):
         st.caption(f"Preenchida com: {st.session_state['calc_rotulo']}. Mude o que quiser.")
     else:
-        st.caption("Use o botão 🧮 Simular de um imóvel, ou digite os valores.")
+        st.caption('Use o botão "Simular na calculadora" de um imóvel, ou digite os valores.')
 
     arrematacao = _reais("Arrematação (R$)", "calc_arrematacao", "Quanto você paga no leilão (o lance).")
     st.caption(f"= {_brl(arrematacao)}")

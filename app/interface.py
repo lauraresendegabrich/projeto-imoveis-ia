@@ -8,7 +8,16 @@ nome de cada uma no menu; o conteúdo fica em app/paginas/.
 COMO RODAR:
     .venv/Scripts/streamlit.exe run app/interface.py
 """
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from app.estilo import aplicar_estilo  # noqa: E402
+
+aplicar_estilo()   # fontes, cards e caixas iguais nas duas paginas
 
 # Caminhos relativos a este arquivo (o Streamlit resolve a partir do arquivo principal).
 st.navigation([

@@ -19,9 +19,9 @@ import streamlit.components.v1 as components
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from app.calculadora import mostrar_calculadora, pedir_simulacao
+from app.calculadora import mostrar_calculadora, pedir_simulacao, sugestao_da_avaliacao
 from app.cronometro import mostrar_cronometro
-from app.estilo import cores_decisao, aplicar_estilo, esc, html_foto, html_topo_pagina, reais
+from app.estilo import cores_decisao, aplicar_estilo, esconder_menu_lateral, esc, html_foto, html_topo_pagina, reais
 from app.resultado_tela import fmt_brl, mostrar_avaliacao_leilao, mostrar_resultado
 from services import detalhe_leilao, leiloes_ativos
 from services.banco import obter_database_url
@@ -145,15 +145,45 @@ def mostrar_detalhe(database_url: str, escolhido: dict) -> None:
     execucao = detalhe["execucao"]
     endereco = ", ".join(x for x in (execucao.get("endereco"), execucao.get("bairro")) if x)
     cidade = "/".join(x for x in (execucao.get("cidade"), execucao.get("uf")) if x)
-    st.subheader(" · ".join(x for x in (endereco, cidade) if x) or "Avaliação")
-    if execucao.get("data_hora"):
-        st.caption(f"Avaliado em {data_brasilia(execucao['data_hora'])}. O cartão do leilão usa a etapa "
-                   f"atual; o resto é o resultado do dia da avaliação.")
-    if detalhe["resultado"] is not None:
-        resultado = detalhe["resultado"]
-        mostrar_resultado(resultado, resultado.get("imovel_alvo") or {}, detalhe["tela"] or {})
-    else:
-        mostrar_registro_antigo(detalhe)
+    with st.container(key="cabecalho_detalhe"):
+        st.subheader(" · ".join(x for x in (endereco, cidade) if x) or "Avaliação")
+        if execucao.get("data_hora"):
+            st.caption(f"Avaliado em {data_brasilia(execucao['data_hora'])}. O cartão do leilão usa a etapa "
+                       f"atual; o resto é o resultado do dia da avaliação.")
+    col_resultado, col_lateral = st.columns([7, 3], gap="large")
+    with col_lateral:
+        mostrar_painel_lateral(detalhe, escolhido)
+    with col_resultado:
+        if detalhe["resultado"] is not None:
+            resultado = detalhe["resultado"]
+            mostrar_resultado(resultado, resultado.get("imovel_alvo") or {}, detalhe["tela"] or {})
+        else:
+            mostrar_registro_antigo(detalhe)
+
+
+def mostrar_painel_lateral(detalhe: dict, escolhido: dict) -> None:
+    """
+    Coluna da direita da avaliacao completa: o valor minimo da etapa atual, o cronometro,
+    o link do site e a calculadora, preenchida com o minimo e a liquidez da avaliacao
+    (a mesma sugestao da pagina "Avaliacao de imovel").
+    """
+    leilao = detalhe.get("leilao")
+    imovel = detalhe["execucao"].get("_imovel_leilao") or {}
+    url = imovel.get("link") or (link_caixa(imovel.get("numero_imovel"))
+                                 if (imovel.get("banco") or ORIGEM_CAIXA) == ORIGEM_CAIXA else None)
+    if leilao and leilao.get("valor_minimo"):
+        with st.container(key="painel_lance"):
+            rotulo = f"Valor mínimo · {leilao['etapa']}º leilão" if leilao.get("etapa") else "Valor mínimo"
+            st.html(f'<p class="vt-sub">{esc(texto_cabecalho(leilao))}</p><p class="vt-sub">{rotulo}</p>'
+                    f'<div class="vt-valor" style="font-size:30px">{reais(leilao["valor_minimo"])}</div>')
+            mostrar_cronometro(leilao)
+            if url:
+                st.link_button("Ver no site ↗", url, type="primary", width="stretch")
+    sugestao = sugestao_da_avaliacao(leilao, escolhido["id_execucao"])
+    if sugestao:
+        pedir_simulacao(sugestao)
+    with st.container(key="painel_calculadora"):
+        mostrar_calculadora()
 
 
 def salvar_situacao(id_imovel: int) -> None:
@@ -322,9 +352,8 @@ if not database_url:
     st.stop()
 
 if st.session_state.get(CHAVE_DETALHE):
-    # Avaliacao completa: a calculadora fica fixa no menu lateral.
-    with st.sidebar:
-        mostrar_calculadora()
+    # Avaliacao completa: a calculadora fica na coluna da direita.
+    esconder_menu_lateral()
     if mensagem:
         (st.success if mensagem[0] == "ok" else st.error)(mensagem[1])
     mostrar_detalhe(database_url, st.session_state[CHAVE_DETALHE])
