@@ -165,11 +165,23 @@ def gravar_execucao(execucao: dict, comparaveis: list[dict], database_url: str |
         return False
 
 
+def _gravar_com_resultado_no_s3(execucao: dict, comparaveis: list[dict], database_url: str) -> bool:
+    """
+    O resultado completo vai para o S3 e a coluna guarda so a referencia
+    (services/resultado_s3.py); se o S3 falhar, vai inteiro para o Neon, como antes.
+    """
+    from services.resultado_s3 import trocar_por_referencia
+    if not database_url:
+        logger.info("[Banco] DATABASE_URL nao configurada: avaliacao nao gravada")
+        return False
+    return gravar_execucao(trocar_por_referencia(execucao), comparaveis, database_url)
+
+
 def gravar_em_segundo_plano(execucao: dict, comparaveis: list[dict]) -> threading.Thread:
-    """Dispara gravar_execucao numa thread: a tela nao espera o banco."""
+    """Dispara a gravacao numa thread: a tela nao espera o banco (nem o S3)."""
     database_url = obter_database_url()   # le os secrets ainda na thread do Streamlit
     thread = threading.Thread(
-        target=gravar_execucao,
+        target=_gravar_com_resultado_no_s3,
         args=(execucao, comparaveis, database_url),
         name=f"gravar-{execucao.get('id_execucao')}",
         daemon=True,

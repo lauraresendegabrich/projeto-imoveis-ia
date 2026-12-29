@@ -2,6 +2,9 @@
 Avaliacao completa de um imovel de leilao ("Ver avaliacao completa" na pagina
 "Leiloes ativos").
 
+Resultado no S3 (services/resultado_s3.py): nas avaliacoes novas a coluna guarda so o
+endereco do arquivo, e carregar_detalhe le o arquivo. O conteudo e o mesmo.
+
 Na gravacao (migracao 006), execucoes.resultado_completo guarda o resultado dos 5
 agentes como a tela de resultado o usa, sem as fotos e descricoes dos anuncios (a
 maior parte do tamanho; a tela nao as mostra). Na leitura, a tela e remontada com
@@ -20,6 +23,7 @@ from pathlib import PurePath
 
 from services.leilao import avaliar_imovel_leilao
 from services.leiloes_ativos import _conectar, _simples
+from services import resultado_s3
 from services.banco import TIMEOUT_COMANDO_MS
 
 logger = logging.getLogger(__name__)
@@ -113,6 +117,9 @@ def carregar_detalhe(database_url: str, id_execucao: str, id_imovel: int | None)
         cursor.execute(SQL_COMPARAVEIS, (id_execucao,))
         colunas = [c.name for c in cursor.description]
         comparaveis = [{c: _simples(v) for c, v in zip(colunas, r)} for r in cursor.fetchall()]
+    # Avaliacao nova: a coluna so aponta para o arquivo no S3 (services/resultado_s3.py).
+    if execucao and resultado_s3.eh_referencia(execucao.get("resultado_completo")):
+        execucao["resultado_completo"] = resultado_s3.ler(execucao["resultado_completo"])
     return {"execucao": execucao, "imovel": imovel, "comparaveis": comparaveis}
 
 
