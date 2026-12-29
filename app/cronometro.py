@@ -17,8 +17,8 @@ ALTURA_PX = 64   # cabe em duas linhas na coluna estreita da pagina de leiloes
 # Fundo e texto proprios: legivel com o tema claro ou escuro do Streamlit (o
 # componente roda num iframe e nao herda o tema).
 _ESTILO = (
-    "font-family: 'Source Sans Pro', sans-serif; font-size: 15px; color: #1f2937; "
-    "background: #eef2f7; border-radius: 8px; padding: 9px 14px; margin: 0;"
+    "font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #3D4A5C; "
+    "background: #F4F6F8; border-radius: 8px; padding: 9px 12px; margin: 0;"
 )
 
 

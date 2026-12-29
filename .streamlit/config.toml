@@ -1,0 +1,9 @@
+# Tema das paginas (app/estilo.py tem as mesmas cores para os cards).
+[theme]
+base = "light"
+primaryColor = "#0B5CAD"
+backgroundColor = "#F4F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F1B2D"
+borderColor = "#E2E6EB"
+baseRadius = "8px"

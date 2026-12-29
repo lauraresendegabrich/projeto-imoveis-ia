@@ -191,6 +191,11 @@ def _pagina(linhas, url="postgresql://falso", erro=None):
     return at
 
 
+def _html(at) -> str:
+    """Texto dos blocos em HTML (cards, topo) e do markdown da pagina."""
+    return " ".join([e.proto.body for e in at.get("html")] + [m.value for m in at.markdown])
+
+
 def _rodar(at):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
@@ -201,14 +206,14 @@ def test_pagina_lista_os_ativos_com_cronometro_e_resposta():
     at = _pagina([linha(), linha(id=2, ativo=False, situacao="vendido")])
     try:
         _rodar(at)
-        assert "**CAIXA · Leilão SFI · 1º leilão** · nº 855552271653-1" in " ".join(m.value for m in at.markdown)
+        assert "CAIXA · Leilão SFI · 1º leilão · nº 855552271653-1" in _html(at)
         assert at.get("iframe"), "cronometro"
-        assert any("Oportunidade" in m.value for m in at.markdown)
-        assert any(m.label == "Imóveis" and m.value == "1" for m in at.metric)
-        assert any(m.label == "Encerram em até 7 dias" and m.value == "1" for m in at.metric)
+        assert "Oportunidade" in _html(at)
+        assert at.button(key="botao_atalho_todos").label == "**1** · Imóveis"
+        assert at.button(key="botao_atalho_em_breve").label == "**1** · Encerram em até 7 dias"
         assert len(at.selectbox) == 1                       # o vendido nao aparece
         at.toggle[0].set_value(True).run()
-        assert len(at.selectbox) == 2 and any("Situação: vendido" in c.value for c in at.caption)
+        assert len(at.selectbox) == 2 and "Situação: vendido" in _html(at)
     finally:
         at._restaurar()
 
@@ -217,9 +222,8 @@ def test_pagina_mostra_quando_a_resposta_foi_refeita():
     at = _pagina([linha(etapa_atual=2, valor_minimo_atual=296523.50, etapa_mudou=True)])
     try:
         _rodar(at)
-        assert any("Avaliado no 1º leilão: a resposta foi refeita com o valor do 2º leilão" in c.value
-                   for c in at.caption)
-        assert any("Descartar" in m.value for m in at.markdown)
+        assert "Avaliado no 1º leilão: a resposta foi refeita com o valor do 2º leilão" in _html(at)
+        assert "Descartar" in _html(at)
     finally:
         at._restaurar()
 
@@ -242,9 +246,9 @@ def test_pagina_mostra_o_bloco_do_2o_leilao():
                         valor_minimo_1=220000.0, valor_minimo_2=200010.47, data_2_leilao=datetime(2026, 12, 15, 10))])
     try:
         _rodar(at)
-        textos = " ".join(m.value for m in at.markdown)
+        textos = _html(at)
         assert "E no 2º leilão? (15/12/2026 10:00, se não vender no 1º)" in textos
-        assert "ROI pagando o mínimo de R\$ 200.010: **38,81%**" in textos
+        assert "ROI pagando o mínimo de R$ 200.010: 38,81%" in textos
     finally:
         at._restaurar()
 
@@ -255,8 +259,8 @@ def test_compra_direta_sem_cronometro_e_gravame():
     try:
         _rodar(at)
         assert not at.get("iframe")
-        assert any("sem data de encerramento" in c.value for c in at.caption)
-        assert any("Imóvel com penhora averbada." in e.value for e in at.error)
+        assert "sem data de encerramento" in _html(at)
+        assert "Imóvel com penhora averbada." in _html(at)
     finally:
         at._restaurar()
 
@@ -284,9 +288,30 @@ def test_menu_leva_da_avaliacao_aos_leiloes():
         assert "📊 Precificação Imobiliária com IA" in [t.value for t in at.title]   # pagina inicial
         at.switch_page("paginas/leiloes_ativos.py").run()
         assert not at.exception, [e.value for e in at.exception]
-        assert "🔨 Leilões ativos" in [t.value for t in at.title]
+        assert "<h1>Leilões ativos</h1>" in _html(at)
     finally:
         services.banco.obter_database_url = original
+
+
+def test_atalho_filtra_e_simular_abre_a_calculadora_preenchida():
+    at = _pagina([linha(id=1), linha(id=2, ultima_execucao=None, decisao=None, roi=None, lance_maximo=None,
+                                     lance_limite_descarte=None, liquidez=None)])
+    try:
+        _rodar(at)
+        assert at.button(key="botao_atalho_sem_avaliacao").label == "**1** · Ainda não avaliados"
+        at.button(key="botao_atalho_sem_avaliacao").click()
+        _rodar(at)
+        assert len(at.selectbox) == 1 and at.selectbox[0].key == "situacao_2"
+        at.button(key="botao_atalho_sem_avaliacao").click()       # clicar de novo desliga
+        _rodar(at)
+        assert len(at.selectbox) == 2
+        at.button(key="simular_1").click()
+        _rodar(at)
+        assert at.session_state["aba_lateral"] == "Calculadora"
+        assert at.number_input(key="calc_arrematacao").value == linha()["valor_minimo_atual"]
+        assert at.number_input(key="calc_venda").value == linha()["liquidez"]
+    finally:
+        at._restaurar()
 
 
 def test_lista_vazia_explica_como_aparecer():

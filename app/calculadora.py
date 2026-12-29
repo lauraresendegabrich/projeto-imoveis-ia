@@ -17,9 +17,11 @@ de uma avaliacao) guarda os valores; `mostrar_calculadora` aplica uma vez por su
 """
 import streamlit as st
 
+from app.estilo import cores_decisao, reais
+
 from services.leilao import (
     ALIQUOTA_IR, COMISSAO_LEILOEIRO, CORRETAGEM, CUSTOS_ANTES_DA_VENDA, MODALIDADES_COM_LEILOEIRO,
-    ROI_MARGEM_APERTADA, ROI_OPORTUNIDADE, classificar_roi, conta_investimento, html_decisao, lance_para_roi,
+    ROI_MARGEM_APERTADA, ROI_OPORTUNIDADE, classificar_roi, conta_investimento, lance_para_roi,
     texto_percentual, venda_para_empatar,
 )
 
@@ -106,13 +108,40 @@ def parametros_detalhados(itens_pct: dict, itens_reais: dict) -> tuple[float, fl
     return sum(itens_pct.values()), sum(itens_reais.values())
 
 
+def html_resultado(conta: dict, venda: float, lance_30: float, lance_15: float, empate: float) -> str:
+    """Resultado da simulacao: a resposta com o ROI, a conta e os lances (so aparencia)."""
+    decisao = classificar_roi(conta["roi"])
+    fundo, cor, icone = cores_decisao(decisao)
+
+    def linha(rotulo, valor, forte=False):
+        peso = "font-weight:700;border-top:1px solid #E2E6EB;padding-top:6px;" if forte else ""
+        return (f'<div style="display:flex;justify-content:space-between;gap:8px;{peso}">'
+                f'<span>{rotulo}</span><span>{valor}</span></div>')
+
+    return (
+        f'<div style="display:flex;flex-direction:column;gap:10px;font-size:14px">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px;background:{fundo};'
+        f'color:{cor};border-radius:8px;padding:10px 12px"><strong>{icone} {decisao}</strong>'
+        f'<span style="font-family:\'Space Grotesk\',Inter,sans-serif;font-size:20px;font-weight:700">'
+        f'ROI {texto_percentual(conta["roi"])}</span></div>'
+        f'<div style="display:flex;flex-direction:column;gap:4px">'
+        + linha("Custos antes da venda", f'<strong>{reais(conta["custos_antes_da_venda"])}</strong>')
+        + linha("Venda", reais(venda)) + linha("− Corretagem", reais(conta["corretagem"]))
+        + linha("− IR", reais(conta["ir"])) + linha("Resultado", reais(conta["resultado"]), forte=True)
+        + '</div><div style="background:#F4F6F8;border-radius:8px;padding:10px 12px;line-height:1.5">'
+        f'Lance até <strong>{reais(lance_30)}</strong> para {texto_percentual(ROI_OPORTUNIDADE, 0)} (Oportunidade)<br>'
+        f'Lance até <strong>{reais(lance_15)}</strong> para {texto_percentual(ROI_MARGEM_APERTADA, 0)} '
+        f'(Margem apertada)<br>Venda mínima sem prejuízo: <strong>{reais(empate)}</strong></div></div>'
+    )
+
+
 def mostrar_calculadora() -> None:
     """A calculadora inteira (chamar dentro de `with st.sidebar:`)."""
     for chave, valor in _INICIAIS.items():
         st.session_state.setdefault(chave, valor)
     _aplicar_sugestao()
 
-    st.markdown("### 🧮 Simular investimento")
+    st.markdown("### Simular investimento")
     if st.session_state.get("calc_rotulo"):
         st.caption(f"Preenchida com: {st.session_state['calc_rotulo']}. Mude o que quiser.")
     else:
@@ -124,7 +153,7 @@ def mostrar_calculadora() -> None:
                    "Por quanto você vende depois. Na avaliação é o valor de liquidez (90% do valor de mercado).")
     st.caption(f"= {_brl(venda)}")
 
-    modo = st.radio("Custos antes da venda", [SIMPLES, DETALHADO], key="calc_modo", horizontal=False)
+    modo = st.radio("Custos antes da venda", [SIMPLES, DETALHADO], key="calc_modo", horizontal=True)
     if modo == SIMPLES:
         custos_pct = _percentual("Custos antes da venda (%)", "calc_custos", arrematacao,
                                  "Sobre a arrematação: comissão do leiloeiro, ITBI, registro, dívidas, reforma...")
@@ -159,20 +188,7 @@ def mostrar_calculadora() -> None:
     parametros = {"custos_pct": custos_pct, "corretagem_pct": corretagem_pct, "ir_pct": ir_pct,
                   "custos_fixos": custos_fixos}
     conta = conta_investimento(arrematacao, venda, **parametros)
-    st.markdown(html_decisao(classificar_roi(conta["roi"]), "1.05rem"), unsafe_allow_html=True)
-    st.metric("ROI", texto_percentual(conta["roi"]))
-    st.markdown(
-        f"Custos antes da venda: **{_brl(conta['custos_antes_da_venda'])}**  \n"
-        f"Venda: {_brl(venda)}  \n"
-        f"− Corretagem: {_brl(conta['corretagem'])}  \n"
-        f"− IR: {_brl(conta['ir'])}  \n"
-        f"**Resultado: {_brl(conta['resultado'])}**"
-    )
     lance_30 = lance_para_roi(venda, ROI_OPORTUNIDADE, **parametros)
     lance_15 = lance_para_roi(venda, ROI_MARGEM_APERTADA, **parametros)
-    st.markdown(
-        f"Lance até **{_brl(lance_30)}** para {texto_percentual(ROI_OPORTUNIDADE, 0)} (Oportunidade)  \n"
-        f"Lance até **{_brl(lance_15)}** para {texto_percentual(ROI_MARGEM_APERTADA, 0)} (Margem apertada)  \n"
-        f"Venda mínima sem prejuízo: **{_brl(venda_para_empatar(arrematacao, **parametros))}**"
-    )
+    st.html(html_resultado(conta, venda, lance_30, lance_15, venda_para_empatar(arrematacao, **parametros)))
     st.caption("Simulação: não muda a decisão da avaliação.")

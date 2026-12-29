@@ -14,4 +14,4 @@ import streamlit as st
 st.navigation([
     st.Page("paginas/avaliacao.py", title="Avaliação de imóvel", icon="🏠", default=True),
     st.Page("paginas/leiloes_ativos.py", title="Leilões ativos", icon="🔨"),
-]).run()
+], position="top").run()

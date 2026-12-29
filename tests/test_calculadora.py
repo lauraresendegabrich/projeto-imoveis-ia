@@ -71,6 +71,10 @@ def _pagina():
     mostrar_calculadora()
 
 
+def _html(at) -> str:
+    return " ".join(e.proto.body for e in at.get("html"))
+
+
 def test_tela_preenchida_mostra_o_mesmo_roi():
     at = AppTest.from_function(_pagina, default_timeout=30)
     at.session_state["teste_sugestao"] = {"id": "x", "arrematacao": 207000, "venda": 444783.05,
@@ -78,11 +82,11 @@ def test_tela_preenchida_mostra_o_mesmo_roi():
     at.run()
     assert not at.exception
     assert at.number_input(key="calc_arrematacao").value == 207000
-    assert any(m.value == "44,25%" for m in at.metric), [m.value for m in at.metric]
+    assert "ROI 44,25%" in _html(at), _html(at)
     # Mudar a venda muda o ROI; a sugestao nao volta a sobrescrever.
     at.number_input(key="calc_venda").set_value(288000).run()
     assert at.number_input(key="calc_venda").value == 288000
-    assert not any(m.value == "44,25%" for m in at.metric)
+    assert "ROI 44,25%" not in _html(at)
 
 
 def test_tela_detalhada_sem_leiloeiro_mantem_33():
@@ -90,13 +94,13 @@ def test_tela_detalhada_sem_leiloeiro_mantem_33():
     at.session_state["teste_sugestao"] = {"id": "y", "arrematacao": 100000, "venda": 300000,
                                           "modalidade": "Venda Online", "rotulo": "teste"}
     at.run()
-    roi_simples = [m.value for m in at.metric]
+    roi_simples = _html(at)
     at.radio(key="calc_modo").set_value("Detalhado").run()
     assert not at.exception
     assert at.number_input(key="calc_comissao").value == 0.0
-    assert [m.value for m in at.metric] == roi_simples   # padroes do detalhado = 33%
+    assert _html(at) == roi_simples   # padroes do detalhado = 33%
     at.number_input(key="calc_reforma").set_value(20000).run()
-    assert [m.value for m in at.metric] != roi_simples
+    assert _html(at) != roi_simples
 
 
 if __name__ == "__main__":
