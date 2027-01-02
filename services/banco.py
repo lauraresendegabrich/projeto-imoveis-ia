@@ -61,8 +61,32 @@ COLUNAS_COMPARAVEIS = (
 )
 
 
+def _config(nome: str) -> str:
+    """Valor de st.secrets (Streamlit Cloud) ou, localmente, do ambiente/.env."""
+    try:
+        import streamlit as st
+        valor = st.secrets.get(nome)
+        if valor:
+            return str(valor)
+    except Exception:
+        pass
+    return os.getenv(nome, "")
+
+
+def usa_aws() -> bool:
+    """BANCO=aws: DynamoDB + S3 (services/banco_aws.py) no lugar do Neon."""
+    return _config("BANCO").strip().lower() == "aws"
+
+
 def obter_database_url() -> str:
-    """DATABASE_URL de st.secrets (Streamlit Cloud) ou, localmente, do ambiente/.env."""
+    """
+    DATABASE_URL de st.secrets (Streamlit Cloud) ou, localmente, do ambiente/.env.
+    Com BANCO=aws, devolve "aws://dynamodb": as funcoes que recebem a url mandam para
+    services/banco_aws.py.
+    """
+    if usa_aws():
+        from services.banco_aws import URL_AWS
+        return URL_AWS
     try:
         import streamlit as st
         valor = st.secrets.get("DATABASE_URL")
@@ -116,6 +140,9 @@ def gravar_execucao(execucao: dict, comparaveis: list[dict], database_url: str |
     if not url:
         logger.info("[Banco] DATABASE_URL nao configurada: avaliacao nao gravada")
         return False
+    from services import banco_aws
+    if banco_aws.eh_aws(url):
+        return banco_aws.gravar(execucao, comparaveis)
     try:
         import psycopg
         from psycopg.types.json import Jsonb

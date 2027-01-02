@@ -42,6 +42,9 @@ def _simples(valor):
 
 def listar_leiloes(database_url: str, incluir_inativos: bool = False) -> list[dict]:
     """Linhas de vw_leiloes_ativos (ou de vw_leiloes inteira). Erro de banco sobe."""
+    from services import banco_aws
+    if banco_aws.eh_aws(database_url):
+        return banco_aws.listar(incluir_inativos)
     with _conectar(database_url) as conexao, conexao.cursor() as cursor:
         cursor.execute(f"SET statement_timeout = {int(TIMEOUT_COMANDO_MS)}")
         cursor.execute(SQL_TODOS if incluir_inativos else SQL_ATIVOS)
@@ -49,10 +52,15 @@ def listar_leiloes(database_url: str, incluir_inativos: bool = False) -> list[di
         return [{col: _simples(v) for col, v in zip(colunas, linha)} for linha in cursor.fetchall()]
 
 
-def marcar_situacao(database_url: str, id_imovel: int, situacao: str) -> bool:
+def marcar_situacao(database_url: str, id_imovel, situacao: str) -> bool:
     """Muda a situacao manual (ativo, vendido, retirado, suspenso). True se mudou."""
     if situacao not in SITUACOES_LEILAO:
         raise ValueError(f"situacao invalida: {situacao}")
+    from services import banco_aws
+    if banco_aws.eh_aws(database_url):
+        mudou = banco_aws.marcar_situacao(id_imovel, situacao)
+        logger.info(f"[Leiloes] imovel {id_imovel} -> {situacao} ({'ok' if mudou else 'nao encontrado'})")
+        return mudou
     with _conectar(database_url) as conexao, conexao.transaction(), conexao.cursor() as cursor:
         cursor.execute(SQL_SITUACAO, (situacao, int(id_imovel)))
         mudou = cursor.rowcount == 1

@@ -104,8 +104,15 @@ def _linha(cursor) -> dict | None:
     return {c.name: _simples(v) for c, v in zip(cursor.description, registro)}
 
 
-def carregar_detalhe(database_url: str, id_execucao: str, id_imovel: int | None) -> dict:
+def carregar_detalhe(database_url: str, id_execucao: str, id_imovel) -> dict:
     """{execucao, imovel, comparaveis} lidos do banco (Decimal -> float). Erro de banco sobe."""
+    from services import banco_aws
+    if banco_aws.eh_aws(database_url):
+        dados = banco_aws.carregar_detalhe(id_execucao, id_imovel)
+        execucao = dados.get("execucao")
+        if execucao and resultado_s3.eh_referencia(execucao.get("resultado_completo")):
+            execucao["resultado_completo"] = resultado_s3.ler(execucao["resultado_completo"])
+        return dados
     with _conectar(database_url) as conexao, conexao.cursor() as cursor:
         cursor.execute(f"SET statement_timeout = {int(TIMEOUT_COMANDO_MS)}")
         cursor.execute(SQL_EXECUCAO, (id_execucao,))
